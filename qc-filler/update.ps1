@@ -13,6 +13,31 @@ New-Item -ItemType Directory -Force $Home_ | Out-Null
 function Say($m) { Add-Content -Path $Log -Value ("{0:yyyy-MM-dd HH:mm} {1}" -f (Get-Date), $m); if (-not $Quiet) { Write-Host $m } }
 function VerNum($v) { $p = ($v -split '\.') + @(0, 0, 0); return [int]$p[0] * 1000000 + [int]$p[1] * 1000 + [int]$p[2] }
 
+$EveryMin = 5
+function Register-Updater {
+  $ps1 = Join-Path $Home_ 'update.ps1'
+  # Run the check hidden (a VBScript launcher, so no window flashes up).
+  $vbs = Join-Path $Home_ 'update-hidden.vbs'
+  Set-Content -Path $vbs -Encoding ASCII -Value ('CreateObject("WScript.Shell").Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ""' + $ps1 + '"" -Quiet", 0, False')
+  $act = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument "`"$vbs`""
+  $every = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes $EveryMin) -RepetitionDuration (New-TimeSpan -Days 3650)
+  $set = New-ScheduledTaskSettingsSet -StartWhenAvailable -DontStopIfGoingOnBatteries -AllowStartIfOnBatteries
+  try {
+    $logon = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
+    Register-ScheduledTask -TaskName 'QC Filler update' -Action $act -Trigger @($every, $logon) -Settings $set -Force | Out-Null
+  } catch {
+    Register-ScheduledTask -TaskName 'QC Filler update' -Action $act -Trigger $every -Settings $set -Force | Out-Null
+  }
+}
+# Older installs checked every 30 minutes: move them to the current interval.
+if (-not $Install) {
+  try {
+    $t = Get-ScheduledTask -TaskName 'QC Filler update' -ErrorAction Stop
+    $iv = ($t.Triggers | Where-Object { $_.Repetition.Interval } | Select-Object -First 1).Repetition.Interval
+    if ($iv -and $iv -ne "PT$($EveryMin)M") { Register-Updater; Say "Update checks now every $EveryMin minutes." }
+  } catch {}
+}
+
 try {
   $online = Invoke-RestMethod -UseBasicParsing -Uri "$Base/version.json?t=$([DateTime]::UtcNow.Ticks)"
   $local = '0.0.0'
@@ -44,19 +69,7 @@ try {
 }
 
 if ($Install) {
-  $ps1 = Join-Path $Home_ 'update.ps1'
-  # Run the check hidden (a VBScript launcher, so no window flashes up every half hour).
-  $vbs = Join-Path $Home_ 'update-hidden.vbs'
-  Set-Content -Path $vbs -Encoding ASCII -Value ('CreateObject("WScript.Shell").Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ""' + $ps1 + '"" -Quiet", 0, False')
-  $act = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument "`"$vbs`""
-  $every = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 30) -RepetitionDuration (New-TimeSpan -Days 3650)
-  $set = New-ScheduledTaskSettingsSet -StartWhenAvailable -DontStopIfGoingOnBatteries -AllowStartIfOnBatteries
-  try {
-    $logon = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
-    Register-ScheduledTask -TaskName 'QC Filler update' -Action $act -Trigger @($every, $logon) -Settings $set -Force | Out-Null
-  } catch {
-    Register-ScheduledTask -TaskName 'QC Filler update' -Action $act -Trigger $every -Settings $set -Force | Out-Null
-  }
+  Register-Updater
   # desktop shortcut that opens the panel
   $id = 'ohojglnggjbiijbjcgibelgldkkidpaa'
   $chrome = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
