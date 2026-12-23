@@ -6,23 +6,28 @@
 <meta name="robots" content="noindex">
 <title>Send job card</title>
 <style>
-  body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:24px;background:#f4f6f9;color:#1b2430;text-align:center}
-  h1{font-size:22px;margin:8px 0 20px}
-  label.btn.secondary{background:#dfe5ee;color:#1b2430}
-  label.btn,button{display:block;width:100%;box-sizing:border-box;padding:18px;border:0;border-radius:12px;background:#1c69d4;color:#fff;font-size:18px;font-weight:600;margin:12px 0}
-  button.secondary{background:#dfe5ee;color:#1b2430}
-  #preview{max-width:100%;border-radius:8px;margin-top:12px;display:none}
+  body{font-family:-apple-system,"Segoe UI",Roboto,system-ui,sans-serif;margin:0;background:#eef1f4;color:#262626;text-align:center}
+  header{display:flex;align-items:center;height:64px;padding-left:20px;background:#000;color:#fff;overflow:hidden}
+  header::after{content:"";flex:none;width:54px;height:100%;margin:0 20px 0 auto;transform:skewX(-20deg);background:linear-gradient(90deg,#81c4ff 33.3%,#16588e 33.3% 66.6%,#e7222e 66.6%)}
+  h1{font-size:21px;font-weight:300;margin:0}
+  main{padding:20px}
+  label.btn,button{display:block;width:100%;box-sizing:border-box;padding:18px;border:1px solid #1c69d4;border-radius:3px;background:#1c69d4;color:#fff;font-family:inherit;font-size:18px;font-weight:600;margin:12px 0}
+  label.btn.secondary{background:#fff;border-color:#8a949e;color:#262626}
+  [hidden]{display:none!important}
+  #preview{max-width:100%;margin-top:12px;display:none}
   #status{font-size:17px;margin-top:16px;min-height:24px}
-  .ok{color:#1a7f37}.err{color:#c62828}
+  .ok{color:#1a7f37}.err{color:#c4122f}
 </style>
 </head>
 <body>
-<h1>Send job card to PC</h1>
+<header><h1>Send job card to PC</h1></header>
+<main>
 <label class="btn" id="pick">Take photo<input id="file" type="file" accept="image/*" capture="environment" hidden></label>
 <label class="btn secondary" id="pickLib">Choose from photos<input id="fileLib" type="file" accept="image/*" hidden></label>
 <img id="preview" alt="">
 <button id="send" hidden>Send to PC</button>
 <div id="status"></div>
+</main>
 <script>
 const RELAY = "https://snasbtfkrqwrjtjdxnvt.supabase.co/functions/v1/jobcard-relay";
 const id = location.hash.slice(1);
