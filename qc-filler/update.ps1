@@ -84,11 +84,13 @@ if ($Install) {
   Write-Host 'One-time step in Chrome (the page is opening now):'
   Write-Host '  1. Turn on "Developer mode" (top right).'
   Write-Host '  2. If an older "QC Job Card Filler" or a separate "RITA Runner" is listed, press Remove on it.'
-  Write-Host '  3. Press "Load unpacked", click in the folder box at the top, press Ctrl+V, then Enter, then "Select Folder".'
-  Write-Host "     (The folder is $Ext and is already copied for you.)"
+  Write-Host '  3. A folder window opens with the "extension" folder picked out. Drag that folder onto the Chrome Extensions page.'
+  Write-Host '     (If dragging does nothing: press "Load unpacked", click in the folder box at the top, press Ctrl+V, Enter, then "Select Folder".)'
   Write-Host '  4. Pin the QC icon: jigsaw piece at the top right, then the pin.'
   Write-Host ''
   Write-Host 'After that, use the "QC Filler" icon on your desktop or in Chrome.'
   if ($chrome) { Start-Process $chrome 'chrome://extensions' }
+  Start-Sleep -Seconds 2
+  Start-Process explorer.exe "/select,`"$Ext`""
   Read-Host 'Press Enter to close'
 }
